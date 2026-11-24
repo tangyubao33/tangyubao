@@ -25,8 +25,8 @@
 | `assets/marks/` | 三家公司图标：第一段经历用 `douyin.webp`（抖音，黑底圆角 + 音符，183px）、`jd.webp`、`kingsoft.webp`；均为 180–183px RGBA 透明圆角。`bytedance.webp`（字节跳动蓝色柱状标）保留但已不再引用 |
 | `assets/thumbs/` | 卡片封面（允许压缩）：抖音四个项目 + 金山词霸由 5760×3240 设计稿压成 `douyin-platform / douyin-ai-cover / douyin-other / douyin-ai-practice / mobile.jpg`（3200×1800 JPEG q84，~370–670 KB）；JD 由 `唐尉保作品集2_files/图片1.png`（3840×2160）导出同规格 `jd.jpg`。另对每张封面生成 **0.8 宽高比的竖版裁切变体** `*.crop0.8.{720,960,1280}.webp`（保留全高、水平居中裁切），供竖长卡片按实际裁切比例选图，避免用 16:9 大图硬裁导致发糊。 |
 | `assets/slide-thumbs/` | 查看器缩略图（16:9，WebP；`byte-*` 为抖音四个项目、`kingsoft` 为历史项目；JD 第 37 页缩略图已于 2026-11-19 删除（其余 36 页保留）；`back-cover.webp` 为统一封底）。每张同时有 320×180 基线与 `*.w240.webp`（240×135），缩略图栏用 `srcset` 240/320 按 DPR 选档。 |
-| `assets/works/bytedance/` | 2026 作品材料导入的抖音四个项目：`platform`（24 页；图库 7–11、13–16、17–20、25–26 页各合并为 1 页原位渐隐叠加，进入始终从首层开始，缩略图取最终层；开场 6 页按图库 1/2/5/3/6/4 排布）、`ai-cover`（9 页）、`other`（5 页）、`ai-practice`（5 页图片 + 1 页复合视频）；原图均为原始 3840×2160 PNG，不做缩放/有损压缩；每页旁边有 `.w960/.w1280/.w1920/.w2560.webp` 响应式变体（q95）。其中 `other/01.jpg`、`ai-cover/06.jpg`、`ai-cover/07.jpg` 已换成 2026 图库的 5760×3240 视频页背景；视频页另生成 `*-preview.jpg`（背景 + poster 合成，用于统一翻页） |
-| `assets/works/` | 统一封底 `back-cover.png`（由图库 `2026 作品材料/作品网站图库/01 作品封面/封底.jpg` 转 3840×2160 PNG）+ `.w960/.w1280/.w1920/.w2560.webp` 变体；所有项目的最后一页共用这一张 |
+| `assets/works/bytedance/` | 2026 作品材料导入的抖音四个项目：`platform`（24 页；图库 7–11、13–16、17–20、25–26 页各合并为 1 页原位渐隐叠加，进入始终从首层开始，缩略图取最终层；开场 6 页按图库 1/2/5/3/6/4 排布）、`ai-cover`（9 页）、`other`（5 页）、`ai-practice`（5 页图片 + 1 页复合视频）；原图均为原始 3840×2160 PNG，不做缩放/有损压缩；每页旁边有 `.w960/.w1280/.w1920/.w2560.webp` 响应式变体（q95）与 `.w3840.webp`（q85，3840 宽，5K/6K 屏使用）；`w3840` 与 3840 母版同分辨率，体积约为 PNG 的 1/10（115 张合计约 31MB）。其中 `other/01.jpg`、`ai-cover/06.jpg`、`ai-cover/07.jpg` 已换成 2026 图库的 5760×3240 视频页背景；视频页另生成 `*-preview.jpg`（背景 + poster 合成，用于统一翻页） |
+| `assets/works/` | 统一封底 `back-cover.png`（由图库 `2026 作品材料/作品网站图库/01 作品封面/封底.jpg` 转 3840×2160 PNG）+ `.w960/.w1280/.w1920/.w2560.webp`（q95）+ `.w3840.webp`（q85）变体；所有项目的最后一页共用这一张 |
 | `assets/resume/` | 「关于我」弹窗里的简历 PDF：`tangyubao-resume-2026.pdf`（原文件 `唐尉保-UI设计师-个人简历2026.pdf`，735 KB，单页）；下载按钮带 `download="唐尉保-UI设计师-个人简历2026.pdf"`，浏览器保存时用中文文件名 |
 | `assets/video/` | 复合页演示视频（H.264）与 `-poster.jpg` 静帧：`other-37-demo`（37.mov，18s）、`ai-cover-39-demo`（对应20240539.mov，14s）、`ai-cover-step-1/2/3`（20240540-1/2/3.mov）、`ai-practice-demo`（IMG_6245.mov，45s，1920×1080，含 AAC 音轨，9.8 MB）；**5 条抖音屏幕录制源视频无音轨，个人实践视频有音轨** |
 | `assets/demo/` | 复合页 demo 的 PPT 背景图（占位；正式页面由 `.qa/media/compose.html` 产出） |
@@ -56,13 +56,13 @@
 - 卡片呈现统一 `object-fit: cover` 居中裁切；首页卡与项目页卡比例差异较大（首页卡约 0.59、横屏 1.31、项目页最窄约 0.25），保证封面中心内容落在裁切安全区。
 - **首页封面卡宽度在 2026-11-13 增加 20%**：桌面 `clamp(210px, 18vw, 324px)`（原 175/15vw/270）；手机 `74.4vw`、上限 324px；横屏 `clamp(180px, 26.4vw, 264px)`。加宽后卡片横向比例更大，封面能露出更多横向内容。
 - 换封面时替换对应 `assets/thumbs/*.jpg` 即可；**当前封面同时作为作品第 1 页**（`slides[0]` 使用 `project.cover`，第一张缩略图也用封面重生成），后续内页保持原图、顺序与封面独立。
-- **卡片封面走响应式图片（2026-11-16）**：`assets/thumbs/*` 除 3200×1800 JPEG 母版外新增 **640 宽 WebP**（w640），卡片 `<img>` 使用 `srcset`（640/960/1280/1920/2560）+ `sizes` 按卡片实际显示宽度选档，`decoding=async`；首页第一张封面额外 `fetchpriority=high`，桌面（有 hover）在 index.html 预加载首卡的 16:9 变体（`imagesizes="(min-width:1600px) 90vh, 82vh"`，1440@2x 选 w1920），与卡片最终 URL 一致；手机端 ≤760 没有 hover，不再预加载（避免预载错变体）。悬停卡片 150ms 后预取该作品第 1 页（2500 宽变体），点开预览更快命中。实测 4G 限速（1.6Mbps / 150ms RTT / CPU 4×）桌面首页图片从 ~2.9MB 降到 ~0.31MB，移动 ~0.39MB。
+- **卡片封面走响应式图片（2026-11-16）**：`assets/thumbs/*` 除 3200×1800 JPEG 母版外新增 **640 宽 WebP**（w640），卡片 `<img>` 使用 `srcset`（640/960/1280/1920/2560）+ `sizes` 按卡片实际显示宽度选档，`decoding=async`；首页第一张封面额外 `fetchpriority=high`，**index.html 不再用 `<link rel=preload>` 预加载首卡**（2026-11-24 移除）：`updateCoverSizes()` 按实测卡片矩形选档，静态 `imagesizes` 与运行时不一致时 Chrome 会当成两个资源、把同一张 190–275KB 封面下载两次；首卡保留 `fetchpriority=high`，由脚本渲染后立即请求。手机端 ≤760 没有 hover，同样不预加载。悬停卡片 150ms 后预取该作品第 1 页（2500 宽变体），点开预览更快命中。实测 4G 限速（1.6Mbps / 150ms RTT / CPU 4×）桌面首页图片从 ~2.9MB 降到 ~0.31MB，移动 ~0.39MB。
 - **封面清晰度按"实际裁切比例"选图（2026-11-16）**：卡片是 `object-fit: cover` 的竖长框（首页卡约 0.62、项目卡约 0.37），16:9 封面被竖向裁切时，所需分辨率由**卡片高度**决定而不仅是宽度——旧 `sizes` 只写宽度，浏览器会选 w640，Retina 上明显发糊。现在 `updateCoverSizes()` 会测量每张卡的真实矩形：
   - 竖卡（aspect < 0.8）：改用 `*.crop0.8.{720,960,1280}.webp`（保留全高、水平居中裁切，`object-fit: cover` 后可见像素与原来完全一致），`sizes = 画面宽度 × 0.8`；
   - 宽卡（aspect ≥ 0.8，如手机项目卡 / 横屏首页卡）：继续用 16:9 的 w640–w2560 变体，`sizes = max(宽度, 高度×16/9)`；
   - 在页面渲染后、screen 显示后与 resize 时重算（隐藏屏幕渲染时矩形为 0，必须等布局可见）；
   - **hover 展开用同一张 16:9 封面（单图层，无淡入层）**：有 hover 的桌面端，首页卡直接用 16:9 的 w640–w2560 `srcset`（`sizes = max(卡宽, 卡高×16/9)`，1440@2x 选 w1920）；静止竖卡显示的是这张 16:9 图的中心裁切，hover 展开成严格 16:9（741×417）时同一张图正好完整铺满，**不换源、不加第二层、没有淡入淡出**，所以不会闪、也不会出现“放大后消失”的中间图层。封面无任何 scale/位移（`transform:none`），离开 hover 只是卡片缩回，同一张图从完整封面渐回中心裁切。手机端（≤760px 或 `hover:none`）没有 hover，仍按实际裁切比例选图（竖卡用 crop0.8，横卡/矮屏用 16:9）。
- 实测 1440@2x：首页 5 张封面约 265KB（w720 档，清晰），项目页 4 张约 589KB（crop960，清晰）；不裁切方案要 1.5MB（首页）/3MB（项目页）才达到同等清晰度。
+ 实测（2026-11-24，首页 hover 桌面走 16:9 单图层）：1440@2x 首页 5 张封面约 1.4MB（w1920 档，卡高 417 → 741 CSS → 1482 设备像素）；2560@2x / 5K 首页 5 张约 1.9MB（w2560 档，卡高 816 → 1451 CSS → 2902 设备像素）。这是当前首页的主要图片成本，优先用 CDN / 网络解决，不要再降档以免糊。
 - **卡片文字层**：顶部是项目名 + 页数/类型（`24 PAGES · EXPLORE` 或「项目资料整理中」），底部是序号 `01` + 类型（`PLATFORM · WEB`）；遮罩为「顶部强渐变 + 底部弱渐变」两层，hover 时整层透明度 .76 → .38；`PENDING` 角标位于项目名块下方 52px。**2026-11-15 调整**：顶部文字块内缩到 `top: 22px / left: 22px`（原来 13 / 15），并且项目名改用站点字体（`font-family: inherit`，Inter / PingFang SC 栈）——项目名里中英文混排（如「抖音AI封面」）此前中文走回退字体、Latin 走 Impact，两种字形混在一起；现在标题与下方页数行同字体（600 字重、`line-height 1.2`）。
 - **Safari / 微信 WebKit 封面重叠修复（2026-11-16）**：WebKit 计算 `.group-projects { width: max-content }` 时**不把「只有 `flex-basis`、没有 `width`」的卡片算进内在宽度**（实测项目容器宽被算成 0/27px），导致首页三组经历按信息块宽度排布、封面互相叠在一起（Chrome 正常）。修法是给 `.stream-project` 补上显式 `width: var(--stream-card-width)`，hover / focus-visible 展开时同步 `width: var(--expanded-card-width, var(--stream-card-width))` 并把 `width` 加进 `.65s cubic-bezier(.66,0,.2,1)` 过渡，这样分组宽度会随展开一起变宽（Safari 与 Chrome 实测几何完全一致）；`.is-returning` 期间 `width` 也要用 `!important` 钉回静止值。iPhone 微信（WKWebView）与 iPhone/桌面 Safari 均按此修复。
 - **hover 展开延迟 150ms（2026-11-16）**：指针停留在卡片上 **150ms** 后才添加 `.stream-project.is-expanded`、开始展开；首页所有 hover 视觉态（展开宽度、压暗其余封面、隐藏左上项目名、封面提亮、阴影）都改为由这个 class 驱动，**快速划过（含横向扫过整排）不会展开、不压暗**。键盘 `:focus-visible` 仍然即时展开；拖拽开始时会清掉展开状态，松手后对**鼠标**指针下的卡片重新计时（触摸拖拽不再重新 arm hover —— 之前手机滑动后卡片会在 150ms 后自己展开，整排跳动，2026-11-16 修）；**`hoverCapable()` = `(hover: hover) and (pointer: fine)`，手机上完全不 arm hover**（iOS Safari 在触摸后还会补发 `pointerType === "mouse"` 的兼容 pointer 事件，之前会再次把卡片展开成 16:9，2026-11-16 修）；离开卡片立即收起（收起不加延迟）。实现集中在 `script.js` 的 `setStreamExpanded / armStreamHover / resetHoverReveal` 与 `styles.css` 的 `.is-expanded` / `.is-hovering` 规则。
@@ -191,10 +191,10 @@
 ### 3.9 高清与加载策略（响应式图片）
 
 - **原图母版不动**：`assets/works/bytedance/*` 保留原始 3840×2160 PNG（以及 JD/金山历史 4K PNG；京东数坊第 37 页母版已删除），任何优化都不覆盖母版。
-- **派生变体**：每页生成 `w960 / w1280 / w1920 / w2560` 四档 WebP（q95，视觉近无损），放在原图同目录；JD/金山页在 `唐尉保作品集2_files/` 下同样生成。
-- **运行时选择**：`pickSlideSource()` 计算「作品框 CSS 宽度 × min(devicePixelRatio, 2)」，选最小够用的变体。**超过最大变体时不再直接回退原 PNG**：目标 ≤ 2560×1.3 就用 2560 变体（例如 1440@2x 全屏要 2880，用 2560 上采样 12% 肉眼无感，但省掉数百 KB～数 MB 的 4K 母版）；只有真正超过 3328 的 4K 全屏才用原图。
-- **预加载**：可见页**优先**——`showSlide` 只加载当前页；等当前页 `decode()` 完成（初始进入在 `markArtworkReady`、翻页在动画启动前）再 `warmViewerNeighbors()` 预热相邻页。**初始进入**先预热前后各 1 页，后 2 页延后 900ms（避免和首图/升级图抢带宽）；**翻页**时一次预热后 2 + 前 1（保证连续翻页不出现 loading）。`warmSlideImage()` 预热后立即 `decode()` 并用 LRU(4) 保住已解码位图。
-- **首图预加载与优先度（2026-11-16）**：首页首卡由 index.html 预加载，桌面（有 hover）加载 16:9 首图（`imagesizes="(min-width:1600px) 90vh, 82vh"`，1440@2x 选 w1920），与卡片最终 URL 一致；手机端 ≤760 不再预加载（避免预载错变体）。查看器大图 `<img data-main-artwork>` 加 `fetchpriority="high" decoding="async"`，打开预览时首屏图优先于缩略图/预取。
+- **派生变体**：每页生成 `w960 / w1280 / w1920 / w2560` 四档 WebP（q95，视觉近无损）+ `w3840`（q85，3840 宽），放在原图同目录；JD/金山页在 `唐尉保作品集2_files/` 下同样生成，封面（`assets/thumbs/*.jpg`，3200 宽母版）也有 w3840。生成脚本在本机 `.qa/gen-large-variants.py`（工作区辅助文件，不入库）。
+- **运行时选择**：`pickSlideSource()` 计算「作品框 CSS 宽度 × min(devicePixelRatio, 2)」，选最小够用的变体；超过最大变体（3840）时用它上采样（阈值 1.7× = 6528 设备像素），**不再回退 2–8MB 的原 PNG**。典型档位：1440@2x（框 1233 → 2466）用 2560；1920@2x（框 1643 → 3286）用 3840；2560@2x / 5K（框 2283 → 4566）用 3840；5K 全屏（5120）仍用 3840（上采样 1.33×）。
+- **预加载**：可见页**优先**——`showSlide` 只加载当前页；等当前页 `decode()` 完成（初始进入在 `markArtworkReady`、翻页在动画启动前）再 `warmViewerNeighbors()` 预热相邻页。**初始进入与翻页都只预取下一页**（visited 页已进 HTTP 缓存，`-1` 只会和可见图抢带宽）；另外仅当链路快时再补 `-1` 与 `+2`（`+2` 延后 900ms）。**慢链路判定**（`linkIsSlow`，2026-11-24 加）= `navigator.connection.saveData` / `2g|3g` / 导航 `responseStart > 1500ms`，命中时不做 `-1/+2`、悬停卡片也不预取、`saveData` 时完全不预取。`warmSlideImage()` 的预取图带 `fetchPriority = "low"`，预热后立即 `decode()` 并用 LRU(4) 保住已解码位图。
+- **首图预加载与优先度（2026-11-16，2026-11-24 改）**：index.html 的 `<link rel=preload>` 已移除（与运行时 `sizes` 不一致，实测同一封面下载两次）；首卡仍 `fetchpriority="high"`，脚本渲染后立即请求。查看器大图 `<img data-main-artwork>` 加 `fetchpriority="high" decoding="async"`。**Page 1 复用卡片位图**：`placeArtwork(slide, true)` 的初始进入先用首页/项目卡上已解码的 16:9 封面 URL（`cachedCoverSource()`，排除竖版 crop）立即出图，再由 `refreshArtworkResolution()` 静默换成 3840/2560 档——卡片→预览的克隆层也用同一 URL（`startViewerEntry` 的 `reuseCover`），交接像素一致，且不会因为等一张更大的新图而卡住 660ms 展开动画。
 - **全屏/窗口变化**：`refreshArtworkResolution()` 在 resize、进入/退出全屏、图片加载完成后重新选档；尺寸变大升级、变小降级，不重复请求同一 URL。
 - **渐进占位**：首次进入/直接加载时用 320×180 轨道缩略图作为 `.artwork-frame` 背景（`setArtworkPlaceholder`），大图就绪后清除，避免白屏；**翻页过程中不再改占位背景**，避免额外重绘。
 - **占位不能平铺**：占位缩略图必须 `background-size: cover` + `background-repeat: no-repeat` + `background-position: center`；后面的 `.artwork-frame` 简写会把它们重置，需在 CSS 末尾再次声明（并在 JS 内联设置），否则硬刷新时 320×180 缩略图会平铺成“一屏很多图片”。
@@ -223,7 +223,7 @@
 
 ### 3.12 结尾封底页（back cover）
 
-- **形态**：每个项目的最后一页改成「作品封面」文件夹里的设计稿封底 `封底.jpg`（5760×3240）：深色 THANKS 页，「唐尉保 · UI/UE DESIGNER」与 `TEL：189113300923 ｜ E-MAIL：834316142@qq.com` 已印刷在图片里。站内导入为 3840×2160 PNG 母版 `assets/works/back-cover.png` + `.w960/.w1280/.w1920/.w2560.webp`（q95）+ 320×180 缩略图 `assets/slide-thumbs/back-cover.webp`，六个项目共用同一张。
+- **形态**：每个项目的最后一页改成「作品封面」文件夹里的设计稿封底 `封底.jpg`（5760×3240）：深色 THANKS 页，「唐尉保 · UI/UE DESIGNER」与 `TEL：189113300923 ｜ E-MAIL：834316142@qq.com` 已印刷在图片里。站内导入为 3840×2160 PNG 母版 `assets/works/back-cover.png` + `.w960/.w1280/.w1920/.w2560.webp`（q95）+ `.w3840.webp`（q85）+ 320×180 缩略图 `assets/slide-thumbs/back-cover.webp`，六个项目共用同一张。
 - **注入方式**：`script.js` 在「封面即第 1 页」归一化之后给每个有 slides 的项目 `push` 一份 `BACK_COVER_SLIDE`（`closing: true`），因此它永远是最后一页；项目卡片上的「N PAGES」用 `contentPageCount()` 排除 `closing` 页（如抖音创作服务平台仍是 24），查看器页码包含它（25 / 25）。
 - **查看器接入**：这是一张普通图片页，没有任何特殊分支——预加载、响应式选档、640ms 上/下滑动、缩略图、全屏、`links` 热区全部沿用已有逻辑，进入/离开封底的转场与其它页完全一致。
 - **联系方式**：图片上的 TEL / E-MAIL 用 `links` 百分比热区叠成真实链接（`tel:+8618911300923` / `mailto:834316142@qq.com`），点击不翻页，全屏下也可点。
@@ -258,7 +258,7 @@
 
 - 平板竖屏（768–820 宽）时项目卡被拉成 0.25–0.38 的超窄长条，封面裁切严重 → 建议给 `.project-card` 限制最大宽高比（如不超过 1:2）。
 - 图片防盗只挡右键/长按/拖拽这类 casual 保存：截图、录屏、开发者工具、直接请求 `assets/` 地址仍能拿到原图。真要限制需要服务端鉴权或把大图切块/加水印，纯静态站点做不到。
-- 封面（`assets/thumbs/`）允许压缩，当前为 3200×1800 JPEG q84，约 370–670 KB/张（五张在流合计约 2.4 MB；金山封面保留但首页不请求）；作品内页保留原始分辨率母版，同时提供 960/1280/1920/2560 四档 WebP q95 变体，查看器按屏幕需要加载（1440@1x ≈ 1280w，1440@2x ≈ 2560w，1920@2x/4K 全屏回退原图）。
+- 封面（`assets/thumbs/`）允许压缩，当前为 3200×1800 JPEG q84，约 370–670 KB/张（五张在流合计约 2.4 MB；金山封面保留但首页不请求）；作品内页保留原始分辨率母版，同时提供 960/1280/1920/2560 四档 WebP q95 + 3840 档 WebP q85 变体；查看器按屏幕需要加载（1440@1x ≈ 1280w、1440@2x ≈ 2560w、2560@2x/5K 与 5K 全屏 ≈ 3840w），**不再回退 2–8MB 的 PNG 母版**（母版只在目标超过 3840×1.7 ≈ 6.5K 设备像素时使用）。
 - 有 11 个历史遗留、已无引用的 CSS 类（`card-enter`、`company-row`、`experience-card`、`experience-media`、`experience-projects`、`experience-timeline`、`project-caption`、`role-meta`、`timeline-line`、`timeline-shell` 等）可清理。
 - DIN Alternate 仅 macOS 系统自带，Windows/Android 会回退 Helvetica/Arial；若要求跨设备完全一致，需要打包 webfont（注意授权）。
 - 项目导航页左侧公司信息顺序仍是「图标 → 时间 → 公司」，首页是「时间 → 图标 → 公司」；如需统一可再调。
@@ -334,7 +334,7 @@
 ### 6.4 查看器与动效基线
 
 - 卡片或其他项目缩略图进入查看器时统一使用固定克隆层 FLIP；退出首页走反向路径。交接必须使用同一全分辨率内容、保持下层不透明并等待溶解完成，避免尺寸跳变、暗帧和空白帧。
-- 查看器图片按显示尺寸与 DPR 选择 960/1280/1920/2560 WebP 变体，超过 2560 回退原始 PNG；相邻页按同一档位预加载，全屏/resize 自动重选，加载期间用轨道缩略图占位。
+- 查看器图片按显示尺寸与 DPR 选择 960/1280/1920/2560/3840 WebP 变体，超过最大档只上采样、不回退原始 PNG（2026-11-24）；预取默认只取下一页、慢链路不再补前后页，全屏/resize 自动重选，加载期间用轨道缩略图占位。
 - 翻页、缩略图栏、全屏和末页面板使用 §3.7 的统一时长与缓动令牌；`prefers-reduced-motion` 下关闭位移、缩放和克隆层动画。
 - 翻页前先对实际展示的图片 `decode()`，期间旧图不压暗、不改占位背景；避免慢解码或高分辨率变体造成暗闪/白闪。
 - **2026-11-16**：大图加载状态改为「模糊遮罩 + spinner」：加载超过 220ms 时用 `backdrop-filter` 把下方占位缩略图/上一页整体虚化（不再把 `<img>` 压到 15% 不透明度），中央显示玻璃圆底白色 spinner，decode 完成后 0.32s 淡出；切页/退出立即收掉。细节见 §3.9。
@@ -383,6 +383,8 @@
 - 作品大图、缩略图、视频、品牌图标和历史素材的路径约定保持稳定；素材优化不得破坏 `script.js` 的数据引用和既有路由。
 - 每次全局改动必须检查 8 个基准视口、旋转场景、控制台、失败请求和横向溢出，并运行 §4 列出的自动化脚本；目标始终是无 JS 报错、无 404、`cardClipped = 0`。
 - 提交前不得混入 `.qa/`、`design-guides/`、`preview/` 等辅助内容；提交信息使用中文并说明“改了什么、为什么”。
+- **2026-11-24（大屏/5K 图片加载修复）**：站主反馈「图片加载特别慢、一直转圈」。排查结论：主显示器 `DELL U2720QM` 为 5120×2880、「UI looks like 2560×1440」（CSS 2560 / DPR 2），查看器作品框 2283 CSS → 目标 4566 设备像素，旧逻辑「超过最大变体就回退原 PNG」让**每一页都去下 1.5–8.4MB 的 4K PNG 母版**，而 `warmViewerNeighbors()` 每次还预取前后 3 页，单次翻页最高 21MB；叠加本机代理到 GitHub Pages 实测 TTFB 8–16s、吞吐 20–45KB/s，1440@2x 打开预览时一张 269KB 封面就要 13.8s，spinner 全程转。修复：① 新增 **`w3840` 档 WebP（q85）**，115 张（作品页 + 封底 + JD/金山 + 6 张封面）合计 31MB，与 3840 母版同分辨率、约为 PNG 的 1/10；`slideVariants()` 加入 3840，`pickSlideSource()` 超过最大档只上采样（≤1.7×）**不再回退母版**。② **Page 1 复用卡片位图**：初始进入先用首页/项目卡已解码的 16:9 封面 URL 立即出图（`cachedCoverSource()`，排除竖版 crop），再由 `refreshArtworkResolution()` 静默升级；卡片→预览的克隆层（`startViewerEntry` 的 `reuseCover`）也用同一 URL，不再为等一张更大的新图卡住 660ms 展开。③ **预取只取下一页**，`-1/+2` 仅快链路保留、`+2` 延后 900ms；新增 `linkIsSlow`（`saveData` / `2g|3g` / 导航 `responseStart > 1500ms`），命中时不补前后页、悬停卡片也不预取；预取图 `fetchPriority="low"`。④ **删掉 index.html 的首卡 `<link rel=preload>`**：静态 `imagesizes` 与运行时实测尺寸不一致，Chrome 把同一张封面下载两次（1440@2x 多 186KB、5K 多 275KB）。验收：5K（2560×1440@2）、1440@2x、1920@1x、768@2 四个视口把五个项目共 85 页逐页点一遍——**全部命中 w1280/w1920/w2560/w3840 变体，0 次 PNG 母版、0 个 404**；5K 全屏仍取 w3840（5120 设备像素上采样 1.33×）；390@3 手机平铺 40 张图全部加载、无 404；`run-qa` / `verify-fixes` / `measure-home-layout` / `measure-projects` 通过（`run-qa` 手机段 `.thumbnail:nth-child(4)` 为改动前既有失败，基线一致）。**剩余最大变量不是前端**：5K 首页 5 张封面仍约 1.9MB、单页 w3840 约 300KB，在本机代理 20–45KB/s 下仍慢；根治要么把 `assets/` 放到国内可达 CDN / Cloudflare R2 自定义域名，要么先修本机 `127.0.0.1:1082` 代理到 Fastly 的链路（见 §5）。Pages 缓存 10 分钟，验收前强制刷新。
+
 - **2026-11-16**：Safari / 微信封面重叠修复随提交 `d7cddc9` 部署到 GitHub Pages（线上资源版本 `?v=20261116e`，同批带上「大图加载模糊遮罩」）。验收方式：用 Playwright WebKit（Safari 内核；真机 Safari 的 `safaridriver` 远程自动化默认未开启）＋ Chrome 对**线上地址**复测桌面 1440、iPhone 14、微信 UA、320 小屏——分组宽度 `1071 / 1188 / 979`（三组均正常展开）、无封面重叠、无横向溢出、无 JS 报错，hover 展开（259→741）正常。**GitHub Pages 缓存固定 10 分钟**，改版验收前必须强制刷新（Mac Safari `⌘⇧R`、iPhone 清 Safari 网站数据、微信关掉重进），否则会看到旧 CSS。
 
 - **2026-11-16**：结尾页由 DOM 渲染的 THANK 页改为图库封底图（`assets/works/back-cover.png`，来源 `作品网站图库/01 作品封面/封底.jpg`）：六个项目最后一页共用同一张深色 THANKS 封底（3840×2160 PNG 母版 + WebP 变体 + 320×180 缩略图），项目卡片页数仍按内容页计、查看器页码 +1；封底是普通图片页，上/下滑动、缩略图、全屏、热区与其它页完全一致，图片上的 TEL / E-MAIL 用 `links` 热区保持可点；「其他项目」面板仍只在最后一页出现，并改为与翻页同帧展开（不再等翻页结束后再缩框）。细节见 §3.12。

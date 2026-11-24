@@ -83,7 +83,10 @@ const slideSource = (slide) => (isComposite(slide) ? (slide.src || slide.backgro
 // the fallback for large/retina/fullscreen displays.
 const slideVariants = (src) => {
   const base = src.replace(/\.[^.]+$/, "");
-  return [960, 1280, 1920, 2560].map((width) => ({
+  // 3840 is the largest tier: on a 2560-CSS-px / 2x display (a 27" 5K panel)
+  // the frame asks for ~4560 device px, and without this tier the viewer fell
+  // back to the untouched 2–8 MB PNG master for every page.
+  return [960, 1280, 1920, 2560, 3840].map((width) => ({
     width,
     src: `${base}.w${width}.webp`
   }));
@@ -188,11 +191,13 @@ const pickSlideSource = (slide) => {
   for (const variant of variants) {
     if (variant.width >= target) return variant.src;
   }
-  // A 1440px fullscreen frame at 2x asks for ~2880px; the 3840px PNG master is
-  // several MB. Up-to-30% upscaling from the 2560 variant is visually free and
-  // avoids that download; only genuinely huge frames fall back to the master.
+  // A 2560px frame at 2x asks for ~4560px; on a 5K display the 3840 tier is the
+  // closest match, and on a 5K fullscreen frame (5120) it is still only 1.33x
+  // upscaled. Use it up to ~6.5K device px: the untouched 2–8MB master adds no
+  // detail over a 3840-wide master anyway, so the fallback is only there for
+  // genuinely enormous frames.
   const largest = variants[variants.length - 1];
-  if (largest && target <= Math.round(largest.width * 1.3)) return largest.src;
+  if (largest && target <= Math.round(largest.width * 1.7)) return largest.src;
   return base;
 };
 
@@ -210,8 +215,22 @@ const WARM_IMAGE_LIMIT = 4;
 /* Neighbours are warmed only after the page the visitor is looking at has
    decoded, so a slow link spends its bandwidth on the visible artwork first.
    Turns get a ~640ms head start while the slide animation runs. */
+const connectionInfo = navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+/* One reading at boot: the browser's own network hint, plus how long the HTML
+   itself took to arrive. On a cross-border link the TTFB is the honest signal —
+   a 1440@2x page can take 10s+ while the card covers are still downloading. */
+const linkIsSlow = (() => {
+  if (connectionInfo?.saveData) return true;
+  const effective = connectionInfo?.effectiveType;
+  if (effective && /(^|-)2g$/.test(effective)) return true;
+  if (effective === "3g") return true;
+  const navigation = performance.getEntriesByType?.("navigation")?.[0];
+  return Boolean(navigation && navigation.responseStart > 1500);
+})();
 function warmViewerNeighbors(immediate = true) {
   if (state.screen !== "viewer") return;
+  // Data Saver is an explicit request for fewer bytes: no speculation at all.
+  if (connectionInfo?.saveData) return;
   const project = currentProject();
   if (!project?.slides?.length) return;
   const index = state.slideIndex;
@@ -220,7 +239,13 @@ function warmViewerNeighbors(immediate = true) {
     if (preloadIndex < 0 || preloadIndex >= project.slides.length) return;
     warmSlideImage(project.slides[preloadIndex]);
   };
+  // Always warm the next page: it is what almost every visit opens next, and
+  // it can arrive while the visitor is still reading the current one.
   warm(1);
+  // A slow link stops here. Warming the previous page is wasted work (visited
+  // pages are already in the HTTP cache) and +2 is pure speculation; on a
+  // 5K/2x screen those are 0.5–1.5MB each and the visible page pays for them.
+  if (linkIsSlow) return;
   warm(-1);
   if (immediate) {
     warm(2);
@@ -245,6 +270,8 @@ function warmSlideImage(slide) {
   }
   const image = new Image();
   image.decoding = "async";
+  // Keep speculation below the page the visitor is actually looking at.
+  image.fetchPriority = "low";
   image.src = src;
   if (typeof image.decode === "function") image.decode().catch(() => {});
   warmedImages.set(src, image);
@@ -1311,11 +1338,11 @@ function trackViewerSlide(slide, via) {
    用于区分「首屏页加载」与「翻页加载」的性能问题。 */
 let artworkLoad = null;
 
-function beginArtworkLoad(slide, phase) {
+function beginArtworkLoad(slide, phase, srcOverride) {
   if (!slide) { artworkLoad = null; return; }
   const project = currentProject();
   if (!project) { artworkLoad = null; return; }
-  const src = pickSlideSource(slide);
+  const src = srcOverride || pickSlideSource(slide);
   artworkLoad = {
     startedAt: performance.now(),
     project: project.id,
@@ -1560,6 +1587,10 @@ elements.timeline.addEventListener("pointerover", (event) => {
   if (!card || document.readyState !== "complete") return;
   window.clearTimeout(cardPrefetchTimer);
   const startPrefetch = () => {
+    // On a slow link this would download a 0.5–1.5MB page-1 bitmap while the
+    // visitor is only looking at the card; the covers already on screen must
+    // keep the bandwidth.
+    if (linkIsSlow) return;
     const project = experiences[card.dataset.homeExperience]?.projects.find((item) => item.id === card.dataset.homeProject);
     const first = project?.slides?.[0];
     if (first) warmSlideImage(first);
@@ -1908,8 +1939,31 @@ function setArtworkPlaceholder(slide) {
   elements.artworkFrame.style.backgroundPosition = "center";
 }
 
-function placeArtwork(slide) {
-  beginArtworkLoad(slide, "initial");
+/* Page 1 of every project is the same bitmap as the card the visitor just
+   clicked, already painted at a smaller tier. Reusing that exact URL paints the
+   viewer immediately from cache instead of downloading a second, larger copy
+   before the first frame; the sharper tier is then swapped in silently by
+   refreshArtworkResolution(). Tall cards use a centre crop, which has different
+   framing, so only the 16:9 tiers are eligible. */
+function cachedCoverSource(slide) {
+  if (isMobileLayout()) return "";
+  const project = currentProject();
+  const cover = project?.cover;
+  if (!cover || !slide || slide.type || slide.closing || slide.src !== cover) return "";
+  const cards = document.querySelectorAll("img[data-cover]");
+  for (const card of cards) {
+    if (card.dataset.cover !== cover || !card.complete || !card.naturalWidth) continue;
+    const src = card.currentSrc || card.src || "";
+    if (!/\.w(640|960|1280|1920|2560)\.webp$/i.test(src)) continue;
+    return src;
+  }
+  return "";
+}
+
+function placeArtwork(slide, useCachedCover = false) {
+  const seed = useCachedCover ? cachedCoverSource(slide) : "";
+  const source = seed || pickSlideSource(slide);
+  beginArtworkLoad(slide, "initial", source);
   elements.artwork.classList.add("is-loading");
   showArtworkLoading();
   setArtworkPlaceholder(slide);
@@ -1919,7 +1973,7 @@ function placeArtwork(slide) {
     finishArtworkLoad(false);
     markArtworkReady();
   };
-  elements.artwork.src = pickSlideSource(slide);
+  elements.artwork.src = source;
   elements.artwork.alt = slide.alt || "";
   renderSlideLinks(slide);
   renderOverlays(slide);
@@ -2704,7 +2758,7 @@ function showSlide(index, scrollThumbnail = true, via = "programmatic") {
 
   if (direction === 0) {
     resetArtworkLayers();
-    placeArtwork(slide);
+    placeArtwork(slide, via === "initial");
   } else {
     moveArtwork(slide, direction);
   }
@@ -3029,7 +3083,14 @@ function startViewerEntry(card, project, options = {}) {
   clearViewerEntry();
   const image = card.querySelector("img");
   const coverSource = image?.currentSrc || image?.src;
-  const pageSource = project?.slides?.[0] ? pickSlideSource(project.slides[0]) : "";
+  // Page 1 is the same artwork as the card that was clicked. When the card is a
+  // 16:9 tier, morph into that exact bitmap instead of preloading a new, larger
+  // one: the download would otherwise hold the whole card→viewer transition
+  // (the dissolve waits for the page layer) on a slow link. placeArtwork()
+  // seeds page 1 from the same URL, so the handoff stays pixel-identical; tall
+  // cards use a centre crop with different framing, so they keep the old path.
+  const reuseCover = Boolean(coverSource) && !/\.crop0\.8\./.test(coverSource);
+  const pageSource = (reuseCover ? coverSource : "") || (project?.slides?.[0] ? pickSlideSource(project.slides[0]) : "");
   const start = card.getBoundingClientRect();
   const overlay = document.createElement("div");
   overlay.className = "viewer-entry";
