@@ -554,16 +554,8 @@ const experiences = {
     role: "平台产品设计师",
     meta: "创作平台设计负责人",
     caption: "项目主导与管理",
-    projectNames: ["抖音创作服务平台", "抖音AI封面", "抖音其他项目", "个人AI转型实践"],
+    projectNames: ["抖音AI封面", "抖音创作服务平台", "抖音其他项目", "个人AI转型实践"],
     projects: [
-      {
-        id: "douyin-platform",
-        name: "抖音创作服务平台",
-        type: "PLATFORM · WEB",
-        description: "创作者与机构的一站式服务平台",
-        cover: "assets/thumbs/douyin-platform.jpg",
-        slides: bytedancePlatformSlides
-      },
       {
         id: "douyin-ai-cover",
         name: "抖音AI封面",
@@ -571,6 +563,14 @@ const experiences = {
         description: "AI 封面生成与创作体验设计",
         cover: "assets/thumbs/douyin-ai-cover.jpg",
         slides: bytedanceAiCoverSlides
+      },
+      {
+        id: "douyin-platform",
+        name: "抖音创作服务平台",
+        type: "PLATFORM · WEB",
+        description: "创作者与机构的一站式服务平台",
+        cover: "assets/thumbs/douyin-platform.jpg",
+        slides: bytedancePlatformSlides
       },
       {
         id: "douyin-other",
