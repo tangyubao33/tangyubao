@@ -408,7 +408,7 @@ bytedancePlatformSlides.push(platformStack([25, 26], bytedancePlatformSlides.len
 for (let number = 27; number <= 35; number += 1) {
   bytedancePlatformSlides.push(platformPage(number));
 }
-const bytedanceAiCoverSlides = buildWorksSlides("ai-cover", 9, "byte-ai-cover", "抖音 AI 封面案例");
+const bytedanceAiCoverSlides = buildWorksSlides("ai-cover", 18, "byte-ai-cover", "抖音 AI 封面案例");
 // 抖音其他项目：新增一张首图（00），随后接原第 3 页与原第 1、2、4 页。
 // 其中原第 1 页（37.jpg）是视频页：背景图 + 左侧手机框内嵌内容演示。
 const bytedanceOtherOrder = [0, 3, 1, 2, 4];
@@ -467,11 +467,11 @@ bytedanceAiCoverSlides[5] = {
       label: "AI 封面 · 产品端体验链路",
       src: "assets/video/ai-cover-39-demo.mp4",
       poster: "assets/video/ai-cover-39-demo-poster.jpg",
-      // box = the phone frame's inner screen rect measured on 06.jpg
-      // (inner x 513..1584, inner top 994 of 5760x3240), so the recording sits
-      // inside the drawn border instead of covering it; objectPosition top keeps
-      // the app's status bar flush with the frame's top edge.
-      box: { x: 8.91, y: 30.68, w: 18.59, h: 70 },
+      // box = the phone frame's inner screen rect measured on the redesigned
+      // 06.jpg (inner x 513..1583, inner top 994 of 5760x3240), so the recording
+      // sits inside the drawn border instead of covering it; objectPosition top
+      // keeps the app's status bar flush with the frame's top edge.
+      box: { x: 8.906, y: 30.679, w: 18.594, h: 69.321 },
       fit: "cover",
       objectPosition: "top",
       radius: 1.06,
@@ -488,9 +488,9 @@ bytedanceAiCoverSlides[5] = {
 // 三段录屏，点击播放，保持原背景图不动。
 const aiCoverVideoBackground = `${bytedanceWorks}/ai-cover/07.jpg`;
 const aiCoverVideoBoxes = [
-  { x: 29.7, y: 33.12, w: 17.8, h: 70, radius: 1.3, label: "修改底图", src: "assets/video/ai-cover-step-1.mp4", poster: "assets/video/ai-cover-step-1-poster.jpg" },
-  { x: 52.14, y: 33.12, w: 17.8, h: 70, radius: 1.3, label: "添加主题", src: "assets/video/ai-cover-step-2.mp4", poster: "assets/video/ai-cover-step-2-poster.jpg" },
-  { x: 74.64, y: 33.12, w: 17.74, h: 70, radius: 1.3, label: "自定义文字", src: "assets/video/ai-cover-step-3.mp4", poster: "assets/video/ai-cover-step-3-poster.jpg" }
+  { x: 29.774, y: 33.272, w: 17.743, h: 66.728, radius: 1.3, label: "修改底图", src: "assets/video/ai-cover-step-1.mp4", poster: "assets/video/ai-cover-step-1-poster.jpg" },
+  { x: 52.205, y: 33.272, w: 17.76, h: 66.728, radius: 1.3, label: "添加主题", src: "assets/video/ai-cover-step-2.mp4", poster: "assets/video/ai-cover-step-2-poster.jpg" },
+  { x: 74.635, y: 33.272, w: 17.76, h: 66.728, radius: 1.3, label: "自定义文字", src: "assets/video/ai-cover-step-3.mp4", poster: "assets/video/ai-cover-step-3-poster.jpg" }
 ];
 bytedanceAiCoverSlides[6] = {
   type: "composite",
