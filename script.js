@@ -451,15 +451,15 @@ const bytedanceOtherSlides = bytedanceOtherOrder.map((fileNumber, index) => {
   };
 });
 
-// 抖音AI封面第 6 页（20240539）：左侧一个大手机框，嵌入产品端体验链路录屏。
-const aiCover39Background = `${bytedanceWorks}/ai-cover/06.jpg`;
-bytedanceAiCoverSlides[5] = {
+// 抖音AI封面第 14 页（14.jpg）：左侧一个大手机框，嵌入产品端体验链路录屏。
+const aiCover39Background = `${bytedanceWorks}/ai-cover/14.jpg`;
+bytedanceAiCoverSlides[13] = {
   type: "composite",
-  src: `${bytedanceWorks}/ai-cover/06-preview.jpg`,
+  src: `${bytedanceWorks}/ai-cover/14-preview.jpg`,
   background: aiCover39Background,
-  variants: slideVariants(`${bytedanceWorks}/ai-cover/06-preview.jpg`),
-  thumb: "assets/slide-thumbs/byte-ai-cover-06.webp",
-  alt: "抖音 AI 封面案例第 6 页（含视频演示）",
+  variants: slideVariants(`${bytedanceWorks}/ai-cover/14-preview.jpg`),
+  thumb: "assets/slide-thumbs/byte-ai-cover-14.webp",
+  alt: "抖音 AI 封面案例第 14 页（含视频演示）",
   overlays: [
     {
       kind: "video",
@@ -467,10 +467,10 @@ bytedanceAiCoverSlides[5] = {
       label: "AI 封面 · 产品端体验链路",
       src: "assets/video/ai-cover-39-demo.mp4",
       poster: "assets/video/ai-cover-39-demo-poster.jpg",
-      // box = the phone frame's inner screen rect measured on the redesigned
-      // 06.jpg (inner x 513..1583, inner top 994 of 5760x3240), so the recording
-      // sits inside the drawn border instead of covering it; objectPosition top
-      // keeps the app's status bar flush with the frame's top edge.
+      // box = the phone frame's inner screen rect measured on 14.jpg
+      // (inner x 513..1583, inner top 994 of 5760x3240), so the recording sits
+      // inside the drawn border instead of covering it; objectPosition top keeps
+      // the app's status bar flush with the frame's top edge.
       box: { x: 8.906, y: 30.679, w: 18.594, h: 69.321 },
       fit: "cover",
       objectPosition: "top",
@@ -484,21 +484,21 @@ bytedanceAiCoverSlides[5] = {
   ]
 };
 
-// 抖音AI封面第 7 页：三个手机框分别嵌入修改底图 / 添加主题 / 自定义文字
+// 抖音AI封面第 15 页：三个手机框分别嵌入修改底图 / 添加主题 / 自定义文字
 // 三段录屏，点击播放，保持原背景图不动。
-const aiCoverVideoBackground = `${bytedanceWorks}/ai-cover/07.jpg`;
+const aiCoverVideoBackground = `${bytedanceWorks}/ai-cover/15.jpg`;
 const aiCoverVideoBoxes = [
   { x: 29.774, y: 33.272, w: 17.743, h: 66.728, radius: 1.3, label: "修改底图", src: "assets/video/ai-cover-step-1.mp4", poster: "assets/video/ai-cover-step-1-poster.jpg" },
   { x: 52.205, y: 33.272, w: 17.76, h: 66.728, radius: 1.3, label: "添加主题", src: "assets/video/ai-cover-step-2.mp4", poster: "assets/video/ai-cover-step-2-poster.jpg" },
   { x: 74.635, y: 33.272, w: 17.76, h: 66.728, radius: 1.3, label: "自定义文字", src: "assets/video/ai-cover-step-3.mp4", poster: "assets/video/ai-cover-step-3-poster.jpg" }
 ];
-bytedanceAiCoverSlides[6] = {
+bytedanceAiCoverSlides[14] = {
   type: "composite",
-  src: `${bytedanceWorks}/ai-cover/07-preview.jpg`,
+  src: `${bytedanceWorks}/ai-cover/15-preview.jpg`,
   background: aiCoverVideoBackground,
-  variants: slideVariants(`${bytedanceWorks}/ai-cover/07-preview.jpg`),
-  thumb: "assets/slide-thumbs/byte-ai-cover-07.webp",
-  alt: "抖音 AI 封面案例第 7 页（含视频演示）",
+  variants: slideVariants(`${bytedanceWorks}/ai-cover/15-preview.jpg`),
+  thumb: "assets/slide-thumbs/byte-ai-cover-15.webp",
+  alt: "抖音 AI 封面案例第 15 页（含视频演示）",
   overlays: aiCoverVideoBoxes.map((item, index) => ({
     kind: "video",
     id: `ai-cover-step-${index + 1}`,
@@ -514,6 +514,7 @@ bytedanceAiCoverSlides[6] = {
     autoplay: true
   }))
 };
+
 // Pages 1-4 print the deployed product URL in their caption; a transparent
 // hit area sits exactly on that line and opens the product in a new tab.
 const practiceProductUrl = "https://tranquil-harmony-production-e442.up.railway.app/dashboard";
