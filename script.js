@@ -3382,6 +3382,7 @@ const stream = {
   max: 0,
   origin: 0,
   viewport: 1,
+  restingOverflow: 0,
   cards: [],
   raf: 0,
   lastFrame: 0,
@@ -3437,14 +3438,25 @@ function measureStream() {
   }
   const trackRect = elements.timeline.getBoundingClientRect();
   stream.viewport = shell.clientWidth || window.innerWidth || 1;
-  // Track-local coordinate of the shell's content origin (the shell's left
-  // padding): viewport position = track position + origin - current offset.
-  stream.origin = trackRect.left + stream.current;
-  stream.max = Math.max(0, shell.scrollWidth - shell.clientWidth);
-  stream.cards = [...elements.timeline.querySelectorAll(".stream-project")].map((element) => {
-    const rect = element.getBoundingClientRect();
-    return { element, center: rect.left + rect.width / 2 - trackRect.left, width: rect.width };
+  const padding = getComputedStyle(shell);
+  stream.origin = parseFloat(padding.paddingLeft) || 0;
+  // Unlike scrollWidth, the end of the last group records spare space even
+  // when the resting row is narrower than the viewport. Strip out any active
+  // expansion so a resize mid-transition still measures the resting layout.
+  const cards = [...elements.timeline.querySelectorAll(".stream-project")];
+  const rects = cards.map((element) => element.getBoundingClientRect());
+  const width = Math.min(...rects.map((rect) => rect.width));
+  let growth = 0;
+  stream.cards = cards.map((element, index) => {
+    const rect = rects[index];
+    const center = rect.left - trackRect.left - growth + width / 2;
+    growth += rect.width - width;
+    return { element, center, width, fullGrowth: Math.max(0, rect.height * STREAM_COVER_RATIO - width) };
   });
+  const end = elements.timeline.lastElementChild?.getBoundingClientRect().right ?? trackRect.left;
+  stream.restingOverflow = stream.origin + end - trackRect.left - growth
+    + parseFloat(padding.paddingRight) - stream.viewport;
+  stream.max = Math.max(0, Math.round(stream.restingOverflow));
   stream.dirty = false;
   syncStreamHint();
 }
@@ -3465,24 +3477,21 @@ function applyStream() {
   elements.streamProgress.style.transform = `scaleX(${Math.max(0.08, progress).toFixed(4)})`;
 }
 
-const SHELL_GUTTER = () => parseFloat(getComputedStyle(elements.streamShell).paddingLeft) || 0;
-
 function updateAccordionShift() {
-  const widths = stream.cards.map(({ element }) => element.getBoundingClientRect().width);
-  const resting = Math.min(...widths);
-  const gutter = SHELL_GUTTER();
-  // Opening and closing can overlap. Clamp each card's contribution separately
-  // so entering the first card never cancels a neighbour's remaining shift.
+  // Clamp the endpoint, never the moving frame. A live scrollWidth clamp
+  // starts at zero on wide screens, then makes the cover reverse direction.
   let shift = 0;
-  stream.cards.forEach((item, index) => {
-    const growth = widths[index] - resting;
-    if (growth <= 0) return;
-    const left = item.center - item.width / 2 + stream.origin - stream.current;
-    shift += Math.min(growth / 2, Math.max(0, left - gutter));
-  });
-  // Keep the right edge of the track inside the viewport.
-  const room = elements.streamShell.scrollWidth - stream.current - stream.viewport;
-  stream.shift = Math.min(shift, Math.max(0, room));
+  for (const item of stream.cards) {
+    if (!item.fullGrowth) continue;
+    const growth = item.element.getBoundingClientRect().width - item.width;
+    if (growth <= 0) continue;
+    const leftRoom = item.center - item.width / 2 - stream.current;
+    const rightRoom = stream.restingOverflow + item.fullGrowth - stream.current;
+    const endShift = Math.max(0, Math.min(item.fullGrowth / 2, leftRoom, rightRoom));
+    // Each closing card keeps contributing until its own transition ends.
+    shift += endShift * Math.min(1, growth / item.fullGrowth);
+  }
+  stream.shift = shift;
 }
 
 function trackAccordion() {
