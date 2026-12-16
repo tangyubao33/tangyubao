@@ -68,9 +68,9 @@
 - **hover 展开延迟 150ms（2026-11-16）**：指针停留在卡片上 **150ms** 后才添加 `.stream-project.is-expanded`、开始展开；首页所有 hover 视觉态（展开宽度、压暗其余封面、隐藏左上项目名、封面提亮、阴影）都改为由这个 class 驱动，**快速划过（含横向扫过整排）不会展开、不压暗**。键盘 `:focus-visible` 仍然即时展开；拖拽开始时会清掉展开状态，松手后对**鼠标**指针下的卡片重新计时（触摸拖拽不再重新 arm hover —— 之前手机滑动后卡片会在 150ms 后自己展开，整排跳动，2026-11-16 修）；**`hoverCapable()` = `(hover: hover) and (pointer: fine)`，手机上完全不 arm hover**（iOS Safari 在触摸后还会补发 `pointerType === "mouse"` 的兼容 pointer 事件，之前会再次把卡片展开成 16:9，2026-11-16 修）；离开卡片立即收起（收起不加延迟）。实现集中在 `script.js` 的 `setStreamExpanded / armStreamHover / resetHoverReveal` 与 `styles.css` 的 `.is-expanded` / `.is-hovering` 规则。
 - **悬停不做位移**：`.stream-project.is-expanded` 只提阴影与层级，**不加 `translateY` 上浮**——卡片上浮会让贴近下边缘的光标脱离 hover 区，造成 hover 反复开关、封面闪动（2026-11-14 修）。
 - **首页悬停统一**：悬停任意经历下的任意封面时，流内**所有其他经历的封面**统一降到 `opacity .32 / brightness .55`，不只当前经历组；实现用 `.work-stream-shell.is-hovering .stream-project:not(.is-expanded)`（`focus-visible` 仍用 `:has` 版本），hover 离开后按 `.45s` 恢复。
-- **首页悬停宽度动效（中心就地展开，2026-11-14 改）**：参考 Figma 节点 `3089:192732` 的横向卡片组。hover / `focus-visible` 时当前卡片按封面 **16:9 完整展示比例**从**自己的中心向两侧**展开（宽度 = 卡片高度 × 16/9，由 `script.js` 写入 `--expanded-card-width`），650ms `cubic-bezier(.66,0,.2,1)`：卡片左边缘向左移一半、右边缘向右移一半，**其他卡片保持原宽被整体推开**（不收窄、不覆盖）。实现上只让 `.stream-project` 的 `flex-basis` 过渡（固定 `flex: 0 0 var(--stream-card-width)`，组宽 `max-content`），同时给整条轨道叠加一个 `stream.shift` 平移量 = 所有卡片累计增宽的一半（`updateAccordionShift()` 每帧按实时宽度计算，因此与 CSS 过渡逐帧同步、被中断也不跳）；`applyStream()` 的位移 = `stream.current + stream.shift`。**第一张卡左侧没有空间**，`stream.shift` 会被夹到「该卡左边缘 − 视口内边距」，此时它退化为从左边缘向右展开、不会被推出视口。反向返回期间 `.is-returning` 恢复等宽。
+- **首页悬停宽度动效（中心就地展开，2026-11-14 改）**：参考 Figma 节点 `3089:192732` 的横向卡片组。hover / `focus-visible` 时当前卡片按封面 **16:9 完整展示比例**从**自己的中心向两侧**展开（宽度 = 卡片高度 × 16/9，由 `script.js` 写入 `--expanded-card-width`），650ms `cubic-bezier(.66,0,.2,1)`：卡片左边缘向左移一半、右边缘向右移一半，**其他卡片保持原宽被整体推开**（不收窄、不覆盖）。实现上只让 `.stream-project` 的 `flex-basis` 过渡（固定 `flex: 0 0 var(--stream-card-width)`，组宽 `max-content`），同时给整条轨道叠加一个 `stream.shift` 平移量 = 各卡片独立限制后的左移量之和（`updateAccordionShift()` 每帧按实时宽度计算，因此与 CSS 过渡逐帧同步、被中断也不跳）；`applyStream()` 的位移 = `stream.current + stream.shift`。**第一张卡左侧没有空间**，仅该卡的左移量会被限制为 0，此时它退化为从左边缘向右展开、不会被推出视口。反向返回期间 `.is-returning` 恢复等宽。
 - **展开后隐藏左上角文字（2026-11-14）**：卡片展开后只展示封面，左上角的项目名与「N PAGES · EXPLORE」淡出（`.stream-project.is-expanded .stream-project-info` / `:focus-visible`，0.28s），收起时淡入。
-- **展开只做中心让位（2026-11-15 改）**：hover 时其他卡片保持原宽被推开、展开卡从**自己的中心**向两侧长大，`stream.shift = 累计增宽 / 2`（逐帧按实时宽度计算，与 `flex-basis` 过渡同步）。**展开后不再有任何额外的平移或滚动**：靠屏幕边缘的卡片允许被视口裁切，整排不会为了露出它而整体滑动——这是上一版「展开后再平移一次」被反馈为「跳一下 / 挤压其他卡」的原因，已整段移除。两个上限仍然保留：① 第一张卡左侧没有空间时 `shift` 夹到「左边缘 − 视口内边距」，退化为向右展开；② 轨道右端不露空白（`shell.scrollWidth - current - viewport`）。**键盘 `focus-visible` 例外**：展开结束后（`flex-basis` 的 `transitionend`）`revealStreamCard()` 会把流平移到卡片可见位置，且平移量不超过静止态 `stream.max`，保证 Tab 到的卡片不会被留在屏幕外。
+- **展开只做中心让位（2026-11-15 改）**：hover 时其他卡片保持原宽被推开、展开卡从**自己的中心**向两侧长大，每张卡的左移量取自身增宽的一半，最多移到视口内边距，再将这些位移相加（逐帧按实时宽度计算，与 `flex-basis` 过渡同步）。**展开后不再有任何额外的平移或滚动**：靠屏幕边缘的卡片允许被视口裁切，整排不会为了露出它而整体滑动——这是上一版「展开后再平移一次」被反馈为「跳一下 / 挤压其他卡」的原因，已整段移除。两个上限仍然保留：① 第一张卡左侧没有空间时仅该卡的左移量归零，退化为向右展开；② 轨道右端不露空白（`shell.scrollWidth - current - viewport`）。**键盘 `focus-visible` 例外**：展开结束后（`flex-basis` 的 `transitionend`）`revealStreamCard()` 会把流平移到卡片可见位置，且平移量不超过静止态 `stream.max`，保证 Tab 到的卡片不会被留在屏幕外。
 
 ### 3.3 公司图标
 
@@ -455,6 +455,12 @@
 - **封面修正与置顶（2026-12-09）**：站主要求首页 AI 封面仍使用 `01 作品封面/抖音AI封面.jpg`，并把 AI 封面项目移到第一位。提交 `0822ded`（项目顺序）与 `6f945e1`（封面素材）先后推送，Pages 均部署成功；线上 `script.js?v=20261209a3`，首页第一张卡为「抖音AI封面 18 PAGES」且封面为作品封面图库的版本，查看器 `01/19`，第 14/15 页视频不变。图库 `抖音AI封面/1.jpg` 仅作导入底稿，不单独露出。
 
 - **第 3 页更新（2026-12-10）**：图库 `抖音AI封面/3.jpg` 更新（右侧补充运营/产品/模型三层能力说明、底部增加项目核心目标条、副标题调整），只重出 `assets/works/bytedance/ai-cover/03.png`、w960–w3840 变体与 `byte-ai-cover-03` 缩略图；页序、18 页总数与第 14/15 页视频不变。
+
+### 6.12 修复首页悬停切卡时的横向闪跳（2026-12-16）
+
+- 从第二张移回第一张时，旧算法将第一张的左边界限制应用到整条轨道，瞬间清除了第二张尚未收完的位移。
+- `updateAccordionShift()` 逐帧按每张卡的实际增宽和左侧空间计算位移，再合计并限制轨道右端。保留 150ms 悬停延迟、650ms 宽度过渡与 16:9 展开比例。脚本版本更新为 `20261216a1`。
+- 回归时先停在第二张中央，完全展开后移到第一张原始左边缘内侧 6px，确认两张交接时轨道连续移动，移出后回到原位。
 
 ## 7. 手机端纵向布局（2026-11-17）
 

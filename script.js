@@ -3388,8 +3388,7 @@ const stream = {
   dirty: true,
   dragging: false,
   shift: 0,
-  accordion: false,
-  accordionCard: null
+  accordion: false
 };
 
 const STREAM_LERP = 0.085;
@@ -3466,51 +3465,31 @@ function applyStream() {
   elements.streamProgress.style.transform = `scaleX(${Math.max(0.08, progress).toFixed(4)})`;
 }
 
-/* Center-anchored opening: the hovered card grows by `growth` while everything
-   before it has to move left by half of that and everything after it right by
-   half, which is a single translate of the whole track. Reading the live widths
-   every frame keeps this offset exactly in step with the CSS flex-basis
-   transition (and with any interruption), so nothing jumps. `growth` is the sum
-   of all widening, which stays constant when the hover moves from one card to
-   the next because one card opens while the other closes. */
 const SHELL_GUTTER = () => parseFloat(getComputedStyle(elements.streamShell).paddingLeft) || 0;
 
 function updateAccordionShift() {
-  const cards = [...elements.timeline.querySelectorAll(".stream-project")];
-  if (!cards.length) {
-    stream.shift = 0;
-    return;
-  }
-  const widths = cards.map((card) => card.getBoundingClientRect().width);
+  const widths = stream.cards.map(({ element }) => element.getBoundingClientRect().width);
   const resting = Math.min(...widths);
-  let growth = 0;
-  widths.forEach((width) => { growth += Math.max(0, width - resting); });
-  // Open around the card's own centre: the row shifts by half the widening, so
-  // the neighbours are pushed apart on both sides. Near a viewport edge the card
-  // is simply allowed to be clipped — there is no extra pan or slide after the
-  // width transition, so nothing else gets dragged across the screen.
-  let shift = growth / 2;
-  const item = stream.accordionCard && stream.cards.find((entry) => entry.element === stream.accordionCard);
-  if (item && shift > 0) {
-    const gutter = SHELL_GUTTER();
+  const gutter = SHELL_GUTTER();
+  // Opening and closing can overlap. Clamp each card's contribution separately
+  // so entering the first card never cancels a neighbour's remaining shift.
+  let shift = 0;
+  stream.cards.forEach((item, index) => {
+    const growth = widths[index] - resting;
+    if (growth <= 0) return;
     const left = item.center - item.width / 2 + stream.origin - stream.current;
-    // the first card has no room on its left: open to the right instead
-    shift = Math.min(shift, Math.max(0, left - gutter));
-    // never pull blank space in from the end of the track
-    const blankRoom = elements.streamShell.scrollWidth - stream.current - stream.viewport;
-    if (blankRoom > 0) shift = Math.min(shift, blankRoom);
-    shift = Math.max(0, shift);
-  }
-  stream.shift = shift;
+    shift += Math.min(growth / 2, Math.max(0, left - gutter));
+  });
+  // Keep the right edge of the track inside the viewport.
+  const room = elements.streamShell.scrollWidth - stream.current - stream.viewport;
+  stream.shift = Math.min(shift, Math.max(0, room));
 }
 
-function trackAccordion(card) {
-  stream.accordionCard = card;
+function trackAccordion() {
   stream.accordion = true;
   window.clearTimeout(trackAccordion.timer);
   trackAccordion.timer = window.setTimeout(() => {
     stream.accordion = false;
-    stream.accordionCard = null;
   }, 800);
   runStream();
 }
@@ -3600,7 +3579,7 @@ window.addEventListener("pointermove", (event) => {
     // dimming) so the row does not change width while the user is panning it
     const expanded = elements.timeline.querySelector(".stream-project.is-expanded");
     resetHoverReveal();
-    if (expanded) trackAccordion(expanded);
+    if (expanded) trackAccordion();
     elements.streamShell.classList.add("is-dragging");
   }
   if (!streamDrag.moved || !stream.max) return;
@@ -3624,7 +3603,7 @@ function endStreamDrag(event) {
     // card that happens to be under the pointer (there is no pointerover then)
     const expanded = elements.timeline.querySelector(".stream-project.is-expanded");
     resetHoverReveal();
-    if (expanded) trackAccordion(expanded);
+    if (expanded) trackAccordion();
     // Re-arm the hover accordion only for a real mouse. On touch, arming it
     // after a swipe left a card expanded a moment later even though there is
     // no pointer hovering it, which made the row jump while panning.
@@ -3720,7 +3699,7 @@ function armStreamHover(card) {
     homeEngagement.hovers += 1;
     setStreamExpanded(card, true);
     // start following the accordion shift only when it really expands
-    trackAccordion(card);
+    trackAccordion();
   }, STREAM_HOVER_DELAY);
 }
 
@@ -3736,7 +3715,6 @@ function resetHoverReveal() {
 function resetAccordionShift() {
   window.clearTimeout(trackAccordion.timer);
   stream.accordion = false;
-  stream.accordionCard = null;
   stream.shift = 0;
   applyStream();
 }
@@ -3752,7 +3730,7 @@ elements.streamShell.addEventListener("pointerover", (event) => {
   if (previous && previous !== card && previous.classList.contains("is-expanded")) {
     setStreamExpanded(previous, false);
     // follow that collapse so the track offset returns with the width
-    trackAccordion(previous);
+    trackAccordion();
   }
   armStreamHover(card);
 });
@@ -3770,7 +3748,7 @@ elements.streamShell.addEventListener("pointerout", (event) => {
   if (card.classList.contains("is-expanded")) {
     setStreamExpanded(card, false);
     // keep following the collapse so the offset returns with the width
-    trackAccordion(card);
+    trackAccordion();
   }
 });
 
@@ -3794,7 +3772,7 @@ elements.timeline.addEventListener("animationend", (event) => {
 elements.timeline.addEventListener("focusin", (event) => {
   const card = event.target.closest(".stream-project");
   if (!card) return;
-  trackAccordion(card);
+  trackAccordion();
 });
 
 elements.timeline.addEventListener("focusout", (event) => {
