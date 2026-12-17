@@ -81,14 +81,14 @@ const slideSource = (slide) => (isComposite(slide) ? (slide.src || slide.backgro
 // High-res originals stay untouched; the viewer loads the smallest WebP that
 // still covers the frame at the current device pixel ratio. The original is
 // the fallback for large/retina/fullscreen displays.
-const slideVariants = (src) => {
+const slideVariants = (src, suffix = "") => {
   const base = src.replace(/\.[^.]+$/, "");
   // 3840 is the largest tier: on a 2560-CSS-px / 2x display (a 27" 5K panel)
   // the frame asks for ~4560 device px, and without this tier the viewer fell
   // back to the untouched 2–8 MB PNG master for every page.
   return [960, 1280, 1920, 2560, 3840].map((width) => ({
     width,
-    src: `${base}.w${width}.webp`
+    src: `${base}.w${width}.webp${suffix}`
   }));
 };
 
@@ -351,14 +351,15 @@ const readingSlide = {
 /* ByteDance works imported from 2026 作品材料 (4 folders):
    original-resolution PNG slides + responsive WebP variants + 320×180 rail thumbs. */
 const bytedanceWorks = "assets/works/bytedance";
-const buildWorksSlides = (folder, count, thumbPrefix, label) =>
+const buildWorksSlides = (folder, count, thumbPrefix, label, revisions = {}) =>
   Array.from({ length: count }, (_, index) => {
     const number = pad(index + 1);
     const src = `${bytedanceWorks}/${folder}/${number}.png`;
+    const suffix = revisions[number] ? "?v=" + revisions[number] : "";
     return {
-      src,
-      variants: slideVariants(src),
-      thumb: `assets/slide-thumbs/${thumbPrefix}-${number}.webp`,
+      src: src + suffix,
+      variants: slideVariants(src, suffix),
+      thumb: `assets/slide-thumbs/${thumbPrefix}-${number}.webp${suffix}`,
       alt: `${label}第 ${index + 1} 页`
     };
   });
@@ -408,7 +409,9 @@ bytedancePlatformSlides.push(platformStack([25, 26], bytedancePlatformSlides.len
 for (let number = 27; number <= 35; number += 1) {
   bytedancePlatformSlides.push(platformPage(number));
 }
-const bytedanceAiCoverSlides = buildWorksSlides("ai-cover", 18, "byte-ai-cover", "抖音 AI 封面案例");
+const bytedanceAiCoverSlides = buildWorksSlides("ai-cover", 18, "byte-ai-cover", "抖音 AI 封面案例", {
+  "08": "20261217a1", "10": "20261217a1", "11": "20261217a1"
+});
 // 抖音其他项目：新增一张首图（00），随后接原第 3 页与原第 1、2、4 页。
 // 其中原第 1 页（37.jpg）是视频页：背景图 + 左侧手机框内嵌内容演示。
 const bytedanceOtherOrder = [0, 3, 1, 2, 4];
@@ -1360,7 +1363,7 @@ function finishArtworkLoad(ok) {
   if (!load) return;
   artworkLoad = null;
   const duration = Math.max(0, performance.now() - load.startedAt);
-  const match = /\.w(\d+)\.webp$/.exec(load.src || "");
+  const match = /\.w(\d+)\.webp(?:\?|$)/.exec(load.src || "");
   track("artwork_load", {
     project: load.project,
     project_key: load.projectKey,
@@ -1849,8 +1852,9 @@ function renderViewer() {
     const videoCount = slideVideoCount(slide);
     const badge = videoCount ? `<i class="thumbnail-play" aria-hidden="true">▶${videoCount > 1 ? videoCount : ""}</i>` : "";
     const label = `查看第 ${index + 1} 页${videoCount ? "（含视频）" : ""}`;
-    const thumbSrc = slide.thumb && slide.thumb.endsWith(".webp") ? slide.thumb : slideThumb(slide);
-    const thumbSmall = slide.thumb && slide.thumb.endsWith(".webp") ? slide.thumb.replace(/\.webp$/, ".w240.webp") : "";
+    const thumbSrc = slideThumb(slide);
+    const webpEnd = /\.webp(?=\?|$)/;
+    const thumbSmall = slide.thumb && webpEnd.test(thumbSrc) ? thumbSrc.replace(webpEnd, ".w240.webp") : "";
     // The rail renders at ~120px CSS wide; a 240px source is exact at 2x and
     // half the bytes of the 320px one (mobile 3x still picks the 320px).
     const visual = `<img src="${thumbSrc}"${thumbSmall ? ` srcset="${thumbSmall} 240w, ${thumbSrc} 320w" sizes="120px"` : ""} alt="" loading="lazy" decoding="async" fetchpriority="low">`;
